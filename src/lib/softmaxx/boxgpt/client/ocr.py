@@ -1,10 +1,10 @@
 import logging 
-import re
 import time 
 from pathlib import Path
 from mistralai.client import Mistral
 from dataclasses import dataclass
 from typing import Optional
+from softmaxx.util import to_snake_key
 
 
 @dataclass(frozen=True)
@@ -14,20 +14,6 @@ class MistralClientConfig:
     log_level: int = 1
     dial_mistral: bool = True
 
-
-def _get_canonical_snake_name(file_stem: str) -> str:
-    """
-    Converts a file stem to strict snake_case:
-    - Converts to lowercase
-    - Replaces spaces and special characters with underscores
-    - Collapses multiple underscores into a single one
-    """
-    # 1. Convert name to lowercase
-    # 2. Replace NOT [letter, number, _] with underscore
-    # 3. Strip leading/trailing underscores
-    cleaned = file_stem.lower()
-    snake = re.sub(r'[^a-z0-9_]+', '_', cleaned)
-    return snake.strip('_')
 
 
 class MistralClient:
@@ -102,7 +88,7 @@ class MistralClient:
         
         for pdf_file in pdf_files:
             logger.info(f"source pdf_file is {pdf_file}")
-            ocr_target_name = _get_canonical_snake_name(pdf_file.stem)
+            ocr_target_name = to_snake_key(pdf_file.stem)
             ocr_target_path = target_dir / f"{ocr_target_name}.json"
             logger.info(f"OCR target path is {ocr_target_path}")
 

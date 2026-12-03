@@ -1,10 +1,11 @@
 from datetime import date, datetime, time, timedelta
 import json
 import os
-import re
+from pathlib import Path
 import openpyxl
 from openpyxl.utils import get_column_letter
 from scripts.constants import DOC_DIR, XOUT_DIR
+from softmaxx.util import to_snake_key
 
 
 def serialize_val(val):
@@ -19,15 +20,13 @@ def serialize_val(val):
   return val
 
 
-def sanitize_filename(name):
-  return re.sub(r'[\\/*?:"<>|]', "_", name.strip()) or "unnamed_sheet"
-
 
 def dump_workbook_for_llm(excel_path, output_dir):
   
   # Load twice: once for evaluated values, once for raw Excel formulas
   wb_val = openpyxl.load_workbook(excel_path, data_only=True)
   wb_frm = openpyxl.load_workbook(excel_path, data_only=False)
+  book_name =  to_snake_key(Path(excel_path).stem)
 
   manifest = {
       "source_file": os.path.basename(excel_path),
@@ -156,7 +155,9 @@ def dump_workbook_for_llm(excel_path, output_dir):
         prefix = f"Row {r}" + (" [HIDDEN]" if is_hidden_row else "")
         md_lines.append(f"- **{prefix}**: " + " | ".join(md_row_tokens))
 
-    safe_name = f"{idx+1:02d}_{sanitize_filename(sheet_name)}"
+
+    snake_sheet_name = to_snake_key(sheet_name)
+    safe_name = f"{book_name}_{idx+1:02d}_{snake_sheet_name}"
     json_path = os.path.join(output_dir, f"{safe_name}.json")
     md_path = os.path.join(output_dir, f"{safe_name}.md")
 
@@ -188,14 +189,14 @@ def dump_workbook_for_llm(excel_path, output_dir):
         "non_empty_rows": len(rows_data),
     })
 
-  with open(os.path.join(output_dir, "_manifest.json"), "w", encoding="utf-8") as mf:
+  with open(os.path.join(output_dir, f"_{book_name}_manifest.json"), "w", encoding="utf-8") as mf:
     json.dump(manifest, mf, indent=2, ensure_ascii=False)
 
   return manifest
 
 
 if __name__ == "__main__":
-  source_file = DOC_DIR / "excel" / "plant-performance.xlsx"
+  source_file = DOC_DIR / "excel" / "RM_stoppages.xlsx"
   target_dir = XOUT_DIR / "excel" / "sheet"
   manifest = dump_workbook_for_llm(source_file, target_dir)
   print(f"Extracted {manifest['sheet_count']} sheets.")
