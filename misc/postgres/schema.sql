@@ -41,3 +41,17 @@ CREATE INDEX IF NOT EXISTS idx_tsv_doc_chunks
 ON doc_chunks 
 USING gin (to_tsvector('english', content));
 
+
+CREATE TABLE IF NOT EXISTS plant_log_kv (
+    record_hash TEXT PRIMARY KEY,
+    source_name TEXT NOT NULL,
+    log_date DATE,
+    fields JSONB NOT NULL,
+    meta_data JSONB not null, 
+    loaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_plant_log_kv_fields_gin ON plant_log_kv USING GIN (fields jsonb_path_ops);
+CREATE INDEX IF NOT EXISTS idx_plant_log_kv_log_date ON plant_log_kv (log_date);
+
+
