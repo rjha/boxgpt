@@ -21,13 +21,7 @@ logger = logging.getLogger("main." + __name__)
 
 UPSERT_SQL = """
 INSERT INTO plant_log_kv (record_hash, source_name, log_date, meta_data, fields)
-VALUES (%(record_hash)s, %(source_name)s, %(log_date)s, %(meta_data)s, %(fields)s)
-ON CONFLICT (record_hash) DO UPDATE SET
-    source_name = EXCLUDED.source_name,
-    log_date = EXCLUDED.log_date,
-    meta_data = EXCLUDED.meta_data,
-    fields = EXCLUDED.fields,
-    loaded_at = NOW();
+VALUES (%(record_hash)s, %(source_name)s, %(log_date)s, %(meta_data)s, %(fields)s);
 """
 
 
@@ -90,7 +84,13 @@ def compute_fields_hash(source_name: str, fields: dict[str, Any]) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def normalize_record(raw_record: dict[str, Any], source_name: str = "default") -> dict[str, Any]:
+def resolve_kv_file_name(kv_file: Path) -> str:
+    name = kv_file.name
+    source_name = name[: -len(".kv.json")] if name.endswith(".kv.json") else kv_file.stem
+    return source_name
+
+
+def normalize_record(raw_record: dict[str, Any], kv_file: Path) -> dict[str, Any]:
     raw_fields = raw_record.get("fields", {})
 
     norm_fields: dict[str, Any] = {}
@@ -128,10 +128,11 @@ def normalize_record(raw_record: dict[str, Any], source_name: str = "default") -
         "row_idx": int(raw_record["row_idx"]) if "row_idx" in raw_record else None,
     }
 
-    record_hash = compute_fields_hash(source_name, norm_fields)
+    kv_file_name = resolve_kv_file_name(kv_file=kv_file)
+    record_hash = compute_fields_hash(kv_file_name, norm_fields)
     return {
         "record_hash": record_hash,
-        "source_name": source_name,
+        "source_name": kv_file_name,
         "log_date": log_date,
         "meta_data": meta_data,
         "fields": norm_fields,
@@ -152,17 +153,17 @@ def load_records_from_file(file_path: Path) -> list[dict[str, Any]]:
 
     return records
 
-def print_records(source_name:str, kv_file: Path) -> int:
+def print_records(kv_file: Path) -> int:
     for rec in load_records_from_file(kv_file):
-        norm = normalize_record(rec, source_name=source_name)
+        norm = normalize_record(rec, kv_file=kv_file)
         logger.info("\n[record] => ")
         logger.info(json.dumps(norm, sort_keys=True, default=str))
 
 
-def load_records(db_string: str, source_name:str, kv_file: Path) -> int:
+def load_records(db_string: str, kv_file: Path) -> int:
     rows: list[dict[str, Any]] = []
     for rec in load_records_from_file(kv_file):
-        norm = normalize_record(rec, source_name=source_name)
+        norm = normalize_record(rec, kv_file=kv_file)
         rows.append(
             {
                 **norm,
@@ -179,8 +180,7 @@ def load_records(db_string: str, source_name:str, kv_file: Path) -> int:
 
 
 def run_process(
-    source_dir: Path, 
-    source_name: str,
+    source_dir: Path,
     verbose: bool = False,
     store: bool = True
 ) -> list[Path]:
@@ -191,18 +191,16 @@ def run_process(
     # ignore files starting with underscore
     kv_files = sorted(source_dir.glob("[!_]*.json"))
     for kv_file in kv_files:
-        logger.info(f"processing {source_name} kv data file {kv_file}")
+        logger.info(f"processing kv data file {kv_file}")
         if verbose:
-            print_records(source_name=source_name, kv_file=kv_file)
+            print_records(kv_file=kv_file)
         if store: 
-            load_records(db_string, source_name=source_name, kv_file=kv_file)
+            load_records(db_string, kv_file=kv_file)
        
 
 def main():
     source_dir = XOUT_DIR / "excel" / "kv"
-    source_name = "RM_STOPPAGE"
     run_process(
-        source_name=source_name, 
         source_dir=source_dir, 
         store=True,
         verbose=False
