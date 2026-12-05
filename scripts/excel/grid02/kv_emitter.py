@@ -439,7 +439,7 @@ def run_process(
 
         
     outputs: list[Path] = []
-    sheet_files = sorted(source_dir.glob("*.json"))
+    sheet_files = sorted(source_dir.glob("[!_]*.json"))
     for sheet_file in sheet_files:
         emitter_output = process_sheet(sheet_file=sheet_file, policy_data=policy_data)
         emitter_json: str = emitter_output.model_dump_json(indent=2)
