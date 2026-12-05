@@ -159,7 +159,7 @@ def print_records(source_name:str, kv_file: Path) -> int:
         logger.info(json.dumps(norm, sort_keys=True, default=str))
 
 
-def load_records(conninfo: str, source_name:str, kv_file: Path) -> int:
+def load_records(db_string: str, source_name:str, kv_file: Path) -> int:
     rows: list[dict[str, Any]] = []
     for rec in load_records_from_file(kv_file):
         norm = normalize_record(rec, source_name=source_name)
@@ -171,7 +171,7 @@ def load_records(conninfo: str, source_name:str, kv_file: Path) -> int:
             }
         )
 
-    with psycopg.connect(conninfo) as conn:
+    with psycopg.connect(db_string) as conn:
         with conn.cursor() as cur:
             cur.executemany(UPSERT_SQL, rows)
         conn.commit()
@@ -180,7 +180,9 @@ def load_records(conninfo: str, source_name:str, kv_file: Path) -> int:
 
 def run_process(
     source_dir: Path, 
-    source_name: str
+    source_name: str,
+    verbose: bool = False,
+    store: bool = True
 ) -> list[Path]:
 
     db_config: DatabaseConfig = get_database_config("linux_pc")
@@ -190,14 +192,21 @@ def run_process(
     kv_files = sorted(source_dir.glob("[!_]*.json"))
     for kv_file in kv_files:
         logger.info(f"processing {source_name} kv data file {kv_file}")
-        print_records(source_name=source_name, kv_file=kv_file)
+        if verbose:
+            print_records(source_name=source_name, kv_file=kv_file)
+        if store: 
+            load_records(db_string, source_name=source_name, kv_file=kv_file)
        
-
 
 def main():
     source_dir = XOUT_DIR / "excel" / "kv"
     source_name = "RM_STOPPAGE"
-    run_process(source_name=source_name, source_dir=source_dir)
+    run_process(
+        source_name=source_name, 
+        source_dir=source_dir, 
+        store=True,
+        verbose=False
+    )
 
 
 if __name__ == "__main__":
