@@ -151,16 +151,17 @@ def parse_grid_file(kv_file: Path) -> tuple[str, list[dict[str, Any]]]:
 def print_records(kv_file: Path) -> None:
     kv_file_name, rows = parse_grid_file(kv_file)
     for row in rows:
-        print(
-            json.dumps(
-                {
-                    **row,
-                    "log_date": row["log_date"].isoformat() if row["log_date"] else None,
-                    "kv_file_name": kv_file_name
-                },
-                sort_keys=True,
-            )
+        row_dump = json.dumps(
+            {
+                **row,
+                "log_date": row["log_date"].isoformat() if row["log_date"] else None,
+                "kv_file_name": kv_file_name
+            },
+            sort_keys=True,
         )
+        
+        logger.info("\n[record] => ")
+        logger.info(row_dump)
 
 
 def load_records(db_string: str, kv_file: Path) -> int:
@@ -209,8 +210,8 @@ def main():
     source_dir = XOUT_DIR / "excel" / "kv"
     run_process(
         source_dir=source_dir, 
-        store=True,
-        verbose=False
+        store=False,
+        verbose=True
     )
 
 
