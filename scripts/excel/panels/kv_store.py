@@ -25,7 +25,6 @@ VALUES (%(record_hash)s, %(source_name)s, %(log_date)s, %(meta_data)s, %(fields)
 """
 
 
-
 def parse_timestamp(val: Any) -> datetime | None:
     if isinstance(val, datetime):
         return val
@@ -179,7 +178,7 @@ def load_records(db_string: str, kv_file: Path) -> int:
         with conn.cursor() as cur:
             cur.executemany(UPSERT_SQL, db_rows)
         conn.commit()
-    logger.info("Loaded %d grid records from %s (source=%s)", len(db_rows), kv_file.name)
+    logger.info("Loaded %d grid records from (source=%s)", len(db_rows), kv_file.name)
     return len(db_rows)
 
 
