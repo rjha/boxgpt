@@ -7,7 +7,6 @@ from typing import Any
 from pathlib import Path
 import psycopg
 from psycopg.types.json import Jsonb
-from softmaxx.util import to_snake_key
 from scripts.constants import XOUT_DIR
 from softmaxx.config import (
     AppConfig, 
@@ -97,7 +96,7 @@ def normalize_record(raw_record: dict[str, Any], kv_file: Path) -> dict[str, Any
     parsed_dates: dict[str, str] = {}
 
     for k, v in raw_fields.items():
-        key = to_snake_key(str(k))
+        key = str(k)
         val = normalize_value(v)
         norm_fields[key] = val
 

@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 import psycopg
 from psycopg.types.json import Jsonb
-from softmaxx.util import to_snake_key
 from scripts.constants import XOUT_DIR
 from softmaxx.config import (
     AppConfig, 
@@ -31,14 +30,14 @@ def resolve_kv_file_name(kv_file: Path) -> str:
     
 
 def compute_grid_record_hash(
-    col_key_norm: str,
-    row_key_norm: str,
+    col_key: str,
+    row_key: str,
     header_info: str
 ) -> str:
     payload = json.dumps(
         {
-            "col_key": col_key_norm,
-            "row_key": row_key_norm,
+            "col_key": col_key,
+            "row_key": row_key,
             "header_info": header_info
         },
         sort_keys=True,
@@ -52,9 +51,7 @@ def normalize_grid_item(
     kv_file_name: str,
     sheet_name: str
 ) -> dict[str, Any]:
-    row_key_norm = to_snake_key(item.get("row_key"))
-    col_key_norm = to_snake_key(item.get("col_key"))
-
+   
     meta_data = {
         "row_idx": item.get("row_idx"),
         "coordinates": item.get("coord"),
@@ -63,8 +60,6 @@ def normalize_grid_item(
     }
 
     fields = {
-        "row_key": row_key_norm,
-        "col_key": col_key_norm,
         "raw_row_key": item.get("row_key"),
         "raw_col_key": item.get("col_key"),
         "value": item.get("value")
@@ -72,11 +67,11 @@ def normalize_grid_item(
 
     header_info = json.dumps(meta_data, sort_keys=True, separators=(",", ":"), default=str)
     record_hash = compute_grid_record_hash(
-        col_key_norm=col_key_norm,
-        row_key_norm=row_key_norm,
+        col_key=item.get("col_key"),
+        row_key=item.get("row_key"),
         header_info=header_info
     )
-
+    
     return {
         "record_hash": record_hash,
         "source_name": kv_file_name,
