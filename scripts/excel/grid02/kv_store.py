@@ -82,6 +82,7 @@ def normalize_grid_item(
         "source_name": kv_file_name,
         "meta_data": meta_data,
         "fields": fields,
+        "log_date": None # column key in headers indicates time
     }
 
 
@@ -135,7 +136,7 @@ def load_records(db_string: str, kv_file: Path) -> int:
         with conn.cursor() as cur:
             cur.executemany(UPSERT_SQL, db_rows)
         conn.commit()
-    logger.info("Loaded %d grid records from %s (source=%s)", len(db_rows), kv_file.name)
+    logger.info("Loaded %d grid records from (source=%s)", len(db_rows), kv_file.name)
     return len(db_rows)
 
 
@@ -166,8 +167,8 @@ def main():
     source_dir = XOUT_DIR / "excel" / "kv"
     run_process(
         source_dir=source_dir, 
-        store=False,
-        verbose=True
+        store=True,
+        verbose=False
     )
 
 
