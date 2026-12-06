@@ -71,16 +71,16 @@ def parse_dt_or_date(val: Any) -> datetime | date | None:
     return None
 
 
-def compute_fields_hash(source_name: str, fields: dict[str, Any]) -> str:
+def compute_fields_hash(header_info: str, fields: dict[str, Any]) -> str:
     payload = json.dumps(
         {
-            "source_name": source_name,
             "fields": fields,
+            "header_info": header_info
         },
         sort_keys=True,
-        default=str,
         separators=(",", ":"),
     )
+    
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -123,13 +123,15 @@ def normalize_record(raw_record: dict[str, Any], kv_file: Path) -> dict[str, Any
         norm_fields["computed_start_ts"] = start_dt.isoformat()
         norm_fields["computed_end_ts"] = end_dt.isoformat()
 
-    meta_data: dict[str, Any] = {
-        "record_id": str(raw_record["record_id"]).strip() if "record_id" in raw_record else None,
-        "row_idx": int(raw_record["row_idx"]) if "row_idx" in raw_record else None,
+    kv_file_name = resolve_kv_file_name(kv_file=kv_file)
+    meta_data = {
+        "kv_file_name": kv_file_name,
+        "row_idx": int(raw_record["row_idx"]),
     }
 
-    kv_file_name = resolve_kv_file_name(kv_file=kv_file)
-    record_hash = compute_fields_hash(kv_file_name, norm_fields)
+    header_info = json.dumps(meta_data, sort_keys=True, separators=(",", ":"), default=str)
+    record_hash = compute_fields_hash(header_info, norm_fields)
+
     return {
         "record_hash": record_hash,
         "source_name": kv_file_name,
