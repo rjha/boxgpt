@@ -55,3 +55,24 @@ CREATE INDEX IF NOT EXISTS idx_plant_log_kv_fields_gin ON plant_log_kv USING GIN
 CREATE INDEX IF NOT EXISTS idx_plant_log_kv_log_date ON plant_log_kv (log_date);
 
 
+CREATE TABLE IF NOT EXISTS plant_log_kv_schema (
+    db_field_hash TEXT PRIMARY KEY,
+    norm_field TEXT NOT NULL,
+    raw_tokens JSONB NOT NULL DEFAULT '[]'::jsonb,
+    data_type INT NOT NULL DEFAULT 0,
+    norm_source JSONB NOT NULL DEFAULT '[]'::jsonb,
+    description TEXT NOT NULL DEFAULT '',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_kv_schema_norm_field
+    ON plant_log_kv_schema (norm_field);
+
+CREATE INDEX IF NOT EXISTS idx_kv_schema_data_type
+    ON plant_log_kv_schema (data_type);
+
+CREATE INDEX IF NOT EXISTS idx_kv_schema_norm_source_gin
+    ON plant_log_kv_schema USING GIN (norm_source jsonb_path_ops);
+
+CREATE INDEX IF NOT EXISTS idx_kv_schema_raw_tokens_gin
+    ON plant_log_kv_schema USING GIN (raw_tokens jsonb_path_ops);
