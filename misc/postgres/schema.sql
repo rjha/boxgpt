@@ -42,37 +42,62 @@ ON doc_chunks
 USING gin (to_tsvector('english', content));
 
 
-CREATE TABLE IF NOT EXISTS plant_log_kv (
+CREATE TABLE IF NOT EXISTS excel_kv (
     record_hash TEXT PRIMARY KEY,
     source_name TEXT NOT NULL,
-    log_date DATE,
     fields JSONB NOT NULL,
     meta_data JSONB not null, 
     loaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_plant_log_kv_fields_gin ON plant_log_kv USING GIN (fields jsonb_path_ops);
-CREATE INDEX IF NOT EXISTS idx_plant_log_kv_log_date ON plant_log_kv (log_date);
+CREATE INDEX IF NOT EXISTS idx_excel_kv_fields_gin ON excel_kv USING GIN (fields jsonb_path_ops);
 
 
-CREATE TABLE IF NOT EXISTS plant_log_kv_schema (
-    db_field_hash TEXT PRIMARY KEY,
-    norm_field TEXT NOT NULL,
-    raw_tokens JSONB NOT NULL DEFAULT '[]'::jsonb,
-    data_type INT NOT NULL DEFAULT 0,
-    norm_source JSONB NOT NULL DEFAULT '[]'::jsonb,
-    description TEXT NOT NULL DEFAULT '',
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+CREATE TABLE IF NOT EXISTS excel_kv_schema (
+    tokens_hash     TEXT PRIMARY KEY,
+    norm_field      TEXT NOT NULL,
+    composite_key   TEXT NOT NULL DEFAULT '',
+    data_type       TEXT NOT NULL DEFAULT 'str',
+    description     TEXT NOT NULL DEFAULT '',
+    tokens          JSONB NOT NULL DEFAULT '[]'::jsonb,
+    raw_keys        JSONB NOT NULL DEFAULT '[]'::jsonb,
+    norm_source     JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_kv_schema_norm_field
-    ON plant_log_kv_schema (norm_field);
+CREATE INDEX IF NOT EXISTS idx_excel_kv_schema_norm_field
+    ON excel_kv_schema (norm_field);
 
-CREATE INDEX IF NOT EXISTS idx_kv_schema_data_type
-    ON plant_log_kv_schema (data_type);
+CREATE INDEX IF NOT EXISTS idx_excel_kv_schema_tokens_gin
+    ON excel_kv_schema USING GIN (tokens);
 
-CREATE INDEX IF NOT EXISTS idx_kv_schema_norm_source_gin
-    ON plant_log_kv_schema USING GIN (norm_source jsonb_path_ops);
+CREATE INDEX IF NOT EXISTS idx_excel_kv_schema_norm_source_gin
+    ON excel_kv_schema USING GIN (norm_source);
 
-CREATE INDEX IF NOT EXISTS idx_kv_schema_raw_tokens_gin
-    ON plant_log_kv_schema USING GIN (raw_tokens jsonb_path_ops);
+
+
+
+CREATE TABLE IF NOT EXISTS excel_clean_kv (
+    record_hash         TEXT PRIMARY KEY,
+    raw_record_hash     TEXT NOT NULL,
+    source_name         TEXT NOT NULL,
+    meta_data           JSONB NOT NULL DEFAULT '{}'::jsonb,
+    fields              JSONB NOT NULL DEFAULT '{}'::jsonb,
+    norm_tokens         JSONB NOT NULL DEFAULT '[]'::jsonb,
+    period_info         JSONB,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_excel_clean_kv_raw_record_hash
+    ON excel_clean_kv (raw_record_hash);
+
+CREATE INDEX IF NOT EXISTS idx_excel_clean_kv_source_name
+    ON excel_clean_kv (source_name);
+
+CREATE INDEX IF NOT EXISTS idx_excel_clean_kv_norm_tokens_gin
+    ON excel_clean_kv USING GIN (norm_tokens);
+
+CREATE INDEX IF NOT EXISTS idx_excel_clean_kv_period_info_gin
+    ON excel_clean_kv USING GIN (period_info);
