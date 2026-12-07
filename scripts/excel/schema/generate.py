@@ -1,4 +1,5 @@
 from __future__ import annotations
+import hashlib
 import json
 import logging
 from pathlib import Path
@@ -6,32 +7,33 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 from scripts.constants import XOUT_DIR
-from softmaxx.config import (
-    AppConfig, 
-    DatabaseConfig,
-    get_logger_config, 
-    get_database_config
-)
-from scripts.lib.excel.keys import (
-    to_norm_field,
-    compute_norm_hash,
-    guess_value_type,
-    split_tokens
-)
 from scripts.lib.excel.column import DateTimeColumn
-
+from scripts.lib.excel.keys import KeyLexer, guess_value_type
+from softmaxx.config import (
+    AppConfig,
+    DatabaseConfig,
+    get_database_config,
+    get_logger_config,
+)
 
 logger = logging.getLogger(__name__)
 
 
 def merge_types(existing: str | None, candidate: str) -> str:
-    if existing is None or existing == "str":
+    if existing is None:
         return candidate
-    if candidate == "str" or existing == candidate:
-        return candidate if existing is None else existing
+    if existing == "str" or candidate == "str":
+        return "str"
+    if existing == candidate:
+        return existing
     if {existing, candidate} == {"int", "float"}:
         return "float"
     return "str"
+
+
+def compute_tokens_hash(tokens: list[str]) -> str:
+    payload = json.dumps(tokens, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def extract_field_candidates(raw_fields: dict[str, Any]) -> list[tuple[str, Any]]:
@@ -58,14 +60,15 @@ def extract_field_candidates(raw_fields: dict[str, Any]) -> list[tuple[str, Any]
 
 def run_process(
     output_path: Path,
+    drop_fillers: bool = False,
     verbose: bool = False,
 ) -> dict[str, Any]:
     db_config: DatabaseConfig = get_database_config("linux_pc")
     db_string = db_config.get_uri()
 
+    lexer = KeyLexer(drop_fillers=drop_fillers)
     entries_by_hash: dict[str, dict[str, Any]] = {}
     type_tracker: dict[str, str | None] = {}
-    unclassified_sources: set[str] = set()
     row_count = 0
 
     sql = """
@@ -79,51 +82,54 @@ def run_process(
             for row in cur:
                 row_count += 1
 
-                norm_source = row["source_name"]
-                raw_fields = row["fields"]
+                norm_source = row.get("source_name") or "UNKNOWN"
+                raw_fields = row.get("fields")
                 if not isinstance(raw_fields, dict):
                     continue
 
                 for raw_candidate, sample_val in extract_field_candidates(raw_fields):
                     if DateTimeColumn.is_date_or_period(raw_candidate):
                         continue
-                    
-                    for token in split_tokens(raw_candidate):
-                        if DateTimeColumn.is_date_or_period(token):
-                            continue
-                        norm_field = to_norm_field(token)
-                        if not norm_field:
-                            continue
 
-                        field_hash = compute_norm_hash(norm_field)
-                        guessed_type = guess_value_type(sample_val)
+                    parsed = lexer.parse(raw_candidate)
+                    filtered_tokens = [
+                        tok for tok in parsed.tokens
+                        if not DateTimeColumn.is_date_or_period(tok)
+                    ]
+                    if not filtered_tokens:
+                        continue
 
-                        if field_hash not in entries_by_hash:
-                            entries_by_hash[field_hash] = {
-                                "tokens": [token],
-                                "data_type": guessed_type,
-                                "norm_field": norm_field,
-                                "description": "",
-                                "norm_source": [norm_source],
-                                "tokens_hash": field_hash,
-                            }
-                            type_tracker[field_hash] = guessed_type
-                        else:
-                            entry = entries_by_hash[field_hash]
-                            if token not in entry["tokens"]:
-                                entry["tokens"].append(token)
+                    norm_field = "_".join(filtered_tokens)
+                    tokens_hash = compute_tokens_hash(filtered_tokens)
+                    guessed_type = guess_value_type(sample_val)
 
-                            if norm_source not in entry["norm_source"]:
-                                entry["norm_source"].append(norm_source)
-                                entry["norm_source"].sort()
+                    if tokens_hash not in entries_by_hash:
+                        entries_by_hash[tokens_hash] = {
+                            "tokens": filtered_tokens,
+                            "composite_key": parsed.composite_key,
+                            "raw_keys": [raw_candidate],
+                            "data_type": guessed_type,
+                            "norm_field": norm_field,
+                            "description": "",
+                            "norm_source": [norm_source],
+                            "tokens_hash": tokens_hash,
+                        }
+                        type_tracker[tokens_hash] = guessed_type
+                    else:
+                        entry = entries_by_hash[tokens_hash]
+                        if raw_candidate not in entry["raw_keys"]:
+                            entry["raw_keys"].append(raw_candidate)
 
-                            merged = merge_types(type_tracker[field_hash], guessed_type)
-                            type_tracker[field_hash] = merged
-                            entry["data_type"] = merged
+                        if norm_source not in entry["norm_source"]:
+                            entry["norm_source"].append(norm_source)
+                            entry["norm_source"].sort()
+
+                        merged = merge_types(type_tracker[tokens_hash], guessed_type)
+                        type_tracker[tokens_hash] = merged
+                        entry["data_type"] = merged
 
     result = {
         "scanned_rows": row_count,
-        "unclassified_sources": sorted(unclassified_sources),
         "fields": list(entries_by_hash.values()),
     }
 
@@ -132,7 +138,7 @@ def run_process(
 
     if verbose:
         logger.info(
-            "Profiled %d rows -> %d distinct token fields written to %s",
+            "Profiled %d rows -> %d distinct token schema entries written to %s",
             row_count,
             len(entries_by_hash),
             output_path,
@@ -140,11 +146,13 @@ def run_process(
 
     return result
 
+
 def main() -> None:
     output_path = XOUT_DIR / "excel" / "kv" / "schema.json"
     run_process(
         output_path=output_path,
-        verbose=False,
+        drop_fillers=False,
+        verbose=True,
     )
 
 
