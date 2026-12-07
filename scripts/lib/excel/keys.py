@@ -1,5 +1,9 @@
 from __future__ import annotations
 import re
+import hashlib
+from datetime import date, datetime
+from typing import Any
+from pathlib import Path
 from dataclasses import dataclass, field
 
 
@@ -12,7 +16,7 @@ class ParsedKey:
 
 
 class KeyLexer:
-    ROMAN_TO_ARABIC: dict[str, str] = {
+    ROMAN_TO_HINDU: dict[str, str] = {
         "I": "1",
         "II": "2",
     }
@@ -40,15 +44,15 @@ class KeyLexer:
         if not upper:
             return ""
 
-        if upper in cls.ROMAN_TO_ARABIC:
-            return cls.ROMAN_TO_ARABIC[upper]
+        if upper in cls.ROMAN_TO_HINDU:
+            return cls.ROMAN_TO_HINDU[upper]
 
         cleaned = re.sub(r"[^A-Z0-9]+", "", upper)
         if not cleaned:
             return ""
 
-        if cleaned in cls.ROMAN_TO_ARABIC:
-            return cls.ROMAN_TO_ARABIC[cleaned]
+        if cleaned in cls.ROMAN_TO_HINDU:
+            return cls.ROMAN_TO_HINDU[cleaned]
 
         return cleaned
 
@@ -95,3 +99,68 @@ class KeyLexer:
             tokens=all_tokens,
         )
 
+
+def resolve_source(file_name: str) -> str | None:
+    if file_name.startswith("quality"):
+        return "QUALITY"
+    if "stoppage" in file_name:
+        return "LOG"
+    if file_name.startswith("plant_performance"):
+        return "PERFORMANCE"
+    return None
+
+def resolve_kv_file_name(kv_file: Path) -> str:
+    name = kv_file.name
+    source_name = name[: -len(".kv.json")] if name.endswith(".kv.json") else kv_file.stem
+    return source_name
+
+def to_norm_field(raw_name: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9]+", "_", raw_name.strip().upper())
+    return re.sub(r"_+", "_", cleaned).strip("_")
+
+
+def compute_norm_hash(norm_field: str) -> str:
+    return hashlib.sha256(norm_field.encode("utf-8")).hexdigest()
+
+
+def guess_value_type(value: Any) -> str:
+    if value is None or value == "":
+        return "str"
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, int):
+        return "int"
+    if isinstance(value, float):
+        return "float"
+    if isinstance(value, (datetime, date)):
+        return "datetime"
+    if isinstance(value, (dict, list)):
+        return "json"
+
+    if isinstance(value, str):
+        s = value.strip()
+        if not s:
+            return "str"
+        try:
+            int(s)
+            return "int"
+        except ValueError:
+            pass
+        try:
+            float(s)
+            return "float"
+        except ValueError:
+            pass
+        try:
+            datetime.fromisoformat(s)
+            return "datetime"
+        except ValueError:
+            pass
+
+    return "str"
+
+def split_tokens(raw_name: str) -> list[str]:
+    if "/" not in raw_name:
+        cleaned = raw_name.strip()
+        return [cleaned] if cleaned else []
+    return [part.strip() for part in raw_name.split("/") if part.strip()]

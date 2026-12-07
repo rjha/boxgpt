@@ -1,7 +1,7 @@
 from __future__ import annotations
 import calendar
 import re
-from datetime import date
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 
@@ -39,6 +39,45 @@ class DateTimeColumn:
     def _month_end(cls, year: int, month: int) -> str:
         return date(year, month, calendar.monthrange(year, month)[1]).isoformat()
 
+    @classmethod
+    def parse_time_delta(cls, val: Any, fallback_hours: Any = None) -> timedelta | None:
+        if isinstance(val, str) and ":" in val.strip():
+            parts = val.strip().split(":")
+            if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+                return timedelta(hours=int(parts[0]), minutes=int(parts[1]))
+        if isinstance(fallback_hours, (int, float)):
+            return timedelta(minutes=round(float(fallback_hours) * 60))
+        return None
+
+    @classmethod
+    def parse_clock_time(cls, val: Any) -> time | None:
+        if not isinstance(val, str):
+            return None
+        s = val.strip()
+        for fmt in ("%H:%M:%S", "%H:%M"):
+            try:
+                return datetime.strptime(s, fmt).time()
+            except ValueError:
+                continue
+        return None
+
+    @classmethod
+    def parse_value(cls, val: Any) -> datetime | date | None:
+        if isinstance(val, datetime):
+            return val
+        if isinstance(val, date):
+            return val
+        if not isinstance(val, str):
+            return None
+        s = val.strip()
+        for fmt in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+            try:
+                parsed = datetime.strptime(s, fmt)
+                return parsed.date() if fmt == "%Y-%m-%d" else parsed
+            except ValueError:
+                continue
+        return None
+    
     @classmethod
     def is_date_or_period(cls, val: Any) -> bool:
         if not isinstance(val, str):
@@ -156,3 +195,5 @@ class DateTimeColumn:
             }
 
         return None
+
+
