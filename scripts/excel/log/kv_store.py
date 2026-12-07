@@ -2,12 +2,16 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from datetime import date, datetime, time, timedelta
 from typing import Any
 from pathlib import Path
 import psycopg
 from psycopg.types.json import Jsonb
 from scripts.constants import XOUT_DIR
+from scripts.lib.excel.keys import (
+    resolve_source, 
+    resolve_kv_file_name
+)
+
 from softmaxx.config import (
     AppConfig, 
     DatabaseConfig,
@@ -19,55 +23,9 @@ from softmaxx.config import (
 logger = logging.getLogger("main." + __name__)
 
 UPSERT_SQL = """
-INSERT INTO plant_log_kv (record_hash, source_name, log_date, meta_data, fields)
-VALUES (%(record_hash)s, %(source_name)s, %(log_date)s, %(meta_data)s, %(fields)s);
+INSERT INTO excel_kv (record_hash, source_name, meta_data, fields)
+VALUES (%(record_hash)s, %(source_name)s, %(meta_data)s, %(fields)s);
 """
-
-
-def normalize_value(val: Any) -> Any:
-    if isinstance(val, str):
-        s = " ".join(val.strip().split())
-        return None if s == "" else s
-    return val
-
-
-def parse_hhmm_to_timedelta(val: Any, fallback_hours: Any = None) -> timedelta | None:
-    if isinstance(val, str) and ":" in val.strip():
-        parts = val.strip().split(":")
-        if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
-            return timedelta(hours=int(parts[0]), minutes=int(parts[1]))
-    if isinstance(fallback_hours, (int, float)):
-        return timedelta(minutes=round(float(fallback_hours) * 60))
-    return None
-
-
-def parse_clock_time(val: Any) -> time | None:
-    if not isinstance(val, str):
-        return None
-    s = val.strip()
-    for fmt in ("%H:%M:%S", "%H:%M"):
-        try:
-            return datetime.strptime(s, fmt).time()
-        except ValueError:
-            continue
-    return None
-
-
-def parse_dt_or_date(val: Any) -> datetime | date | None:
-    if isinstance(val, datetime):
-        return val
-    if isinstance(val, date):
-        return val
-    if not isinstance(val, str):
-        return None
-    s = val.strip()
-    for fmt in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
-        try:
-            parsed = datetime.strptime(s, fmt)
-            return parsed.date() if fmt == "%Y-%m-%d" else parsed
-        except ValueError:
-            continue
-    return None
 
 
 def compute_fields_hash(header_info: str, fields: dict[str, Any]) -> str:
@@ -83,44 +41,13 @@ def compute_fields_hash(header_info: str, fields: dict[str, Any]) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def resolve_kv_file_name(kv_file: Path) -> str:
-    name = kv_file.name
-    source_name = name[: -len(".kv.json")] if name.endswith(".kv.json") else kv_file.stem
-    return source_name
-
-
-def normalize_record(raw_record: dict[str, Any], kv_file: Path) -> dict[str, Any]:
+def pack_record(raw_record: dict[str, Any], kv_file: Path) -> dict[str, Any]:
     raw_fields = raw_record.get("fields", {})
-
     norm_fields: dict[str, Any] = {}
-    parsed_dates: dict[str, str] = {}
-
-    for k, v in raw_fields.items():
+    
+    for k, val in raw_fields.items():
         key = str(k)
-        val = normalize_value(v)
         norm_fields[key] = val
-
-        dt_val = parse_dt_or_date(val)
-        if dt_val is not None:
-            parsed_dates[key] = dt_val.isoformat()
-
-    if parsed_dates:
-        norm_fields["_parsed_dates"] = parsed_dates
-
-    base_date_raw = parse_dt_or_date(norm_fields.get("posting_date"))
-    log_date = base_date_raw.date() if isinstance(base_date_raw, datetime) else base_date_raw
-
-    stop_clock = parse_clock_time(norm_fields.get("stop_time"))
-    duration = parse_hhmm_to_timedelta(
-        norm_fields.get("duration"),
-        fallback_hours=norm_fields.get("stopage_hours") or norm_fields.get("stoppage_hours"),
-    )
-
-    if isinstance(log_date, date) and stop_clock is not None and duration is not None:
-        start_dt = datetime.combine(log_date, stop_clock)
-        end_dt = start_dt + duration
-        norm_fields["computed_start_ts"] = start_dt.isoformat()
-        norm_fields["computed_end_ts"] = end_dt.isoformat()
 
     kv_file_name = resolve_kv_file_name(kv_file=kv_file)
     meta_data = {
@@ -133,8 +60,7 @@ def normalize_record(raw_record: dict[str, Any], kv_file: Path) -> dict[str, Any
 
     return {
         "record_hash": record_hash,
-        "source_name": kv_file_name,
-        "log_date": log_date,
+        "source_name": resolve_source(kv_file_name),
         "meta_data": meta_data,
         "fields": norm_fields,
     }
@@ -156,7 +82,7 @@ def load_records_from_file(file_path: Path) -> list[dict[str, Any]]:
 
 def print_records(kv_file: Path) -> int:
     for rec in load_records_from_file(kv_file):
-        norm = normalize_record(rec, kv_file=kv_file)
+        norm = pack_record(rec, kv_file=kv_file)
         logger.info("\n[record] => ")
         logger.info(json.dumps(norm, sort_keys=True, default=str))
 
@@ -164,7 +90,7 @@ def print_records(kv_file: Path) -> int:
 def load_records(db_string: str, kv_file: Path) -> int:
     rows: list[dict[str, Any]] = []
     for rec in load_records_from_file(kv_file):
-        norm = normalize_record(rec, kv_file=kv_file)
+        norm = pack_record(rec, kv_file=kv_file)
         rows.append(
             {
                 **norm,
@@ -200,7 +126,7 @@ def run_process(
        
 
 def main():
-    source_dir = XOUT_DIR / "excel" / "kv"
+    source_dir = XOUT_DIR / "excel" / "kv" / "log"
     run_process(
         source_dir=source_dir, 
         store=True,

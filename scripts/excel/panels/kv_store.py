@@ -14,13 +14,16 @@ from softmaxx.config import (
     get_logger_config, 
     get_database_config
 )
-
+from scripts.lib.excel.keys import (
+    resolve_source, 
+    resolve_kv_file_name
+)
 
 logger = logging.getLogger(__name__)
 
 UPSERT_SQL = """
-INSERT INTO plant_log_kv (record_hash, source_name, log_date, meta_data, fields)
-VALUES (%(record_hash)s, %(source_name)s, %(log_date)s, %(meta_data)s, %(fields)s);
+INSERT INTO excel_kv (record_hash, source_name, meta_data, fields)
+VALUES (%(record_hash)s, %(source_name)s, %(meta_data)s, %(fields)s);
 """
 
 
@@ -42,12 +45,6 @@ def parse_timestamp(val: Any) -> datetime | None:
                 continue
     return None
 
-
-def resolve_kv_file_name(kv_file: Path) -> str:
-    name = kv_file.name
-    source_name = name[: -len(".kv.json")] if name.endswith(".kv.json") else kv_file.stem
-    return source_name
-    
 
 def compute_grid_record_hash(
     col_key: str,
@@ -94,8 +91,8 @@ def normalize_grid_item(
     }
 
     fields = {
-        "raw_row_key": item.get("row_key"),
-        "raw_col_key": item.get("col_key"),
+        "row_key": item.get("row_key"),
+        "col_key": item.get("col_key"),
         "value": item.get("value"),
         "unit": item.get("unit"),
         "record_timestamp": record_ts_str,
@@ -112,8 +109,7 @@ def normalize_grid_item(
 
     return {
         "record_hash": record_hash,
-        "source_name": kv_file_name,
-        "log_date": log_date,
+        "source_name": resolve_source(kv_file_name),
         "meta_data": meta_data,
         "fields": fields,
     }
@@ -148,7 +144,6 @@ def print_records(kv_file: Path) -> None:
         row_dump = json.dumps(
             {
                 **row,
-                "log_date": row["log_date"].isoformat() if row["log_date"] else None,
                 "kv_file_name": kv_file_name
             },
             sort_keys=True,
@@ -201,11 +196,11 @@ def run_process(
 
 
 def main():
-    source_dir = XOUT_DIR / "excel" / "kv"
+    source_dir = XOUT_DIR / "excel" / "kv" / "quality"
     run_process(
         source_dir=source_dir, 
-        store=False,
-        verbose=True
+        store=True,
+        verbose=False
     )
 
 
