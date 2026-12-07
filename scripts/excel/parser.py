@@ -196,7 +196,11 @@ def dump_workbook_for_llm(excel_path, output_dir):
 
 
 if __name__ == "__main__":
-  source_file = DOC_DIR / "excel" / "RM_stoppages.xlsx"
-  target_dir = XOUT_DIR / "excel" / "sheet"
-  manifest = dump_workbook_for_llm(source_file, target_dir)
-  print(f"Extracted {manifest['sheet_count']} sheets.")
+  source_dir = DOC_DIR / "excel"
+  items = ["Quality_1611.xlsx", "Quality_1711.xlsx", "Quality_1811.xlsx"]
+  target_dir = XOUT_DIR / "excel" / "sheet" / "quality"
+
+  for item in items:
+    source_file = source_dir / item
+    manifest = dump_workbook_for_llm(source_file, target_dir)
+    print(f"Extracted {manifest['sheet_count']} sheets.")
