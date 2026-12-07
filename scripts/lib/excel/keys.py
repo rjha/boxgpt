@@ -19,6 +19,9 @@ class KeyLexer:
     ROMAN_TO_HINDU: dict[str, str] = {
         "I": "1",
         "II": "2",
+        "III": "3",
+        "IV": "4", 
+        "V": "5"
     }
 
     FILLER_WORDS: set[str] = {
