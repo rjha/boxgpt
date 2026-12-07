@@ -248,8 +248,8 @@ def run_process(
 
 
 def main():
-    source_dir = XOUT_DIR / "excel" / "sheet"
-    target_dir = XOUT_DIR / "excel" / "kv"
+    source_dir = XOUT_DIR / "excel" / "sheet" / "quality"
+    target_dir = XOUT_DIR / "excel" / "kv" / "quality"
     policy_file = Path("./scripts/excel/policy/panels.json")
 
     run_process(

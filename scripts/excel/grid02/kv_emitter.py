@@ -451,8 +451,8 @@ def run_process(
 
 
 def main():
-    source_dir = XOUT_DIR / "excel" / "sheet"
-    target_dir = XOUT_DIR / "excel" / "kv"
+    source_dir = XOUT_DIR / "excel" / "sheet" / "grid02"
+    target_dir = XOUT_DIR / "excel" / "kv" / "grid02"
     policy_file = Path("./scripts/excel/policy/grid02.json")
     run_process(
         source_dir=source_dir, 
