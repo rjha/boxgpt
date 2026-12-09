@@ -1,0 +1,128 @@
+{
+  "record_type": "LOG",
+  "scope_filter": {
+    "column": "source_name",
+    "operator": "=",
+    "value": "LOG"
+  },
+  "mill_codes": {
+    "CM": "Cement Mill",
+    "RM": "Raw Mill",
+    "VRM": "Vertical Roller Mill"
+  },
+  "fields": [
+    {
+      "name": "kv_file_name",
+      "container": "meta_data",
+      "type": "string",
+      "description": "Original source file name; mill prefix indicates CM (Cement Mill), RM (Raw Mill), or VRM (Vertical Roller Mill).",
+      "synonyms": ["source file", "file name", "mill log file", "cement mill", "raw mill", "vertical roller mill", "CM", "RM", "VRM"]
+    },
+    {
+      "name": "row_idx",
+      "container": "meta_data",
+      "type": "int",
+      "description": "Row number in the original spreadsheet.",
+      "synonyms": ["row number", "sheet row", "line number"]
+    },
+    {
+      "name": "POSTING_DATE",
+      "container": "fields",
+      "type": "date",
+      "format": "YYYY-MM-DD",
+      "description": "Date of the stoppage record (date only, without time component).",
+      "synonyms": ["date", "posting date", "day", "on date", "when it happened"]
+    },
+    {
+      "name": "STOP_TIME",
+      "container": "fields",
+      "type": "time",
+      "format": "HH:MM",
+      "description": "Clock time when the stoppage started.",
+      "synonyms": ["stop time", "tripped at", "stopped at", "outage start"]
+    },
+    {
+      "name": "START_TIME",
+      "container": "fields",
+      "type": "time",
+      "format": "HH:MM",
+      "description": "Clock time when operation restarted.",
+      "synonyms": ["start time", "restarted at", "resumed at", "came back up"]
+    },
+    {
+      "name": "computed_start_time",
+      "container": "fields",
+      "type": "timestamp",
+      "format": "ISO-8601",
+      "description": "Computed full start timestamp of the stoppage.",
+      "synonyms": ["start timestamp", "exact start", "started on"]
+    },
+    {
+      "name": "computed_end_time",
+      "container": "fields",
+      "type": "timestamp",
+      "format": "ISO-8601",
+      "description": "Computed full end timestamp of the stoppage.",
+      "synonyms": ["end timestamp", "exact end", "ended on", "finished at"]
+    },
+    {
+      "name": "STOPAGE_HOURS",
+      "container": "fields",
+      "type": "float",
+      "unit": "hours",
+      "description": "Stoppage duration expressed in hours.",
+      "synonyms": ["stoppage hours", "downtime hours", "hours lost", "outage in hours", "how many hours"]
+    },
+    {
+      "name": "DURATION",
+      "container": "fields",
+      "type": "number",
+      "unit": "minutes",
+      "description": "Stoppage duration expressed in minutes (integer or float).",
+      "synonyms": ["duration", "minutes", "mins", "downtime in minutes", "how long in minutes"]
+    },
+    {
+      "name": "RESOURCE",
+      "container": "fields",
+      "type": "string",
+      "description": "Equipment or unit identifier such as U1CLML1.",
+      "synonyms": ["resource", "equipment", "unit", "machine", "asset", "mill unit", "tag"]
+    },
+    {
+      "name": "DEPT_CODE",
+      "container": "fields",
+      "type": "string",
+      "description": "Department code such as PROD.",
+      "synonyms": ["department", "dept", "team", "section"]
+    },
+    {
+      "name": "TYPE_OF_STOPPAGE",
+      "container": "fields",
+      "type": "string",
+      "description": "Stoppage classification or category code such as F.",
+      "synonyms": ["stoppage type", "outage type", "category", "type", "classification"]
+    },
+    {
+      "name": "REASON_CODE",
+      "container": "fields",
+      "type": "string",
+      "description": "Standardized fault or reason code such as BC15.",
+      "synonyms": ["reason code", "fault code", "cause code", "error code"]
+    },
+    {
+      "name": "REASON_TEXT",
+      "container": "fields",
+      "type": "string",
+      "description": "Standardized stoppage reason description such as CHUTE JAMMED.",
+      "synonyms": ["reason", "cause", "fault", "why it stopped", "issue", "problem"]
+    },
+    {
+      "name": "REMARKS",
+      "container": "fields",
+      "type": "string",
+      "description": "Free-text operator remarks, including informal phrasing or spelling typos such as jaamed.",
+      "synonyms": ["remarks", "notes", "comments", "observations", "description", "details"]
+    }
+  ]
+}
+
