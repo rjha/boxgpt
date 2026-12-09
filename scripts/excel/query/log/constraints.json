@@ -1,0 +1,7 @@
+{
+  "allowed_operators": ["eq", "neq", "gt", "gte", "lt", "lte", "contains", "between"],
+  "allowed_query_types": ["rows", "count"],
+  "allowed_directions": ["asc", "desc"],
+  "max_limit": 500,
+  "default_min_confidence": 0.6
+}
