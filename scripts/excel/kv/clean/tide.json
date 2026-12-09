@@ -1,0 +1,18 @@
+{
+  "log_aliases": {
+    "posting_date": ["posting_date", "POSTING_DATE", "Posting Date"],
+    "start_time": ["start_time", "START_TIME", "Start Time"],
+    "duration": ["duration", "DURATION", "Duration"],
+    "fallback_hours": [
+      "stopage_hours",
+      "stoppage_hours",
+      "STOPAGE_HOURS",
+      "STOPPAGE_HOURS",
+      "Stopage Hours",
+      "Stoppage Hours"
+    ]
+  },
+  "grid_axis_keys": ["row_key", "col_key"],
+  "cell_value_key": "value",
+  "batch_size": 500
+}
