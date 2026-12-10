@@ -24,6 +24,7 @@ $psql -h 127.0.0.1 -U xapi_admin -p 5432
 
 ## For app users, 
 $psql -h 127.0.0.1 -p 5432 -U xapi_app -d rags01_db
+(This works for postgres running inside docker container also)
 
 # Run the schema scripts
 
@@ -58,10 +59,13 @@ $ pg_dump -h 127.0.0.1 -p 5432  --no-owner  --no-privileges \
          -U xapi_app -d rags01_db \ 
          --format=plain -f rags01_db.sql
 
- 
 
 # Loading from backup 
 $ psql -h 127.0.0.1 -p 5432 -U xapi_app -d rags01_db -f  rags01_db.sql
+
+# single table dump and load from postgres in docker container
+$docker exec -t postgres-vector-18 pg_dump -U xapi_app -d rags01_db -t plant_log  > plant_log_bkp.sql
+$docker exec -i postgres-vector-18 psql -U xapi_app -d rags01_db < plant_log_bkp.sql
 
 
 # check: is postgres on remote IP open? 
@@ -77,4 +81,5 @@ nc -zv 165.232.176.205  5432
 SELECT name, installed_version, default_version, comment 
 FROM pg_available_extensions 
 WHERE name = 'vector';
+
 

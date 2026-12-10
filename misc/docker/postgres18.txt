@@ -60,11 +60,11 @@ $psql -h 127.0.0.1 -U xapi_admin -p 5432
 CREATE USER xapi_app WITH PASSWORD 'softmaxx@23';
 CREATE DATABASE rags01_db WITH OWNER = xapi_app;
 
-$ psql -h 127.0.0.1 -d rags01_db  -U xapi_admin -p 5432
+$ psql -h 127.0.0.1 -d rags01_db  -p 5432  -U xapi_admin 
 rags01_db=# CREATE EXTENSION vector;
 \q 
 
-
+$ psql -h 127.0.0.1 -d rags01_db  -p 5432  -U xapi_app
 
 
 # RESET superuser password for docker postgres
@@ -88,3 +88,10 @@ docker restart postgres-vector
 7. verify 
 psql -h 127.0.0.1 -U xapi_admin -d rags01_db -p 5432
 
+
+# STOP a docker container 
+docker stop postgres-vector
+docker update --restart=no postgres-vector
+
+# removing a container 
+docker rm postgres-vector
