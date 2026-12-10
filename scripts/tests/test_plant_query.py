@@ -9,30 +9,30 @@ from softmaxx.config import (
     get_database_config, 
     DatabaseConfig
 )
-from scripts.plant.log.query.translator import (
+from plugin.excel.log.query.translator import (
     QueryTranslator,
     CatalogTranslator,
     TranslatedQuery,
     PlantLogQueryTranslator
 )
 
-from scripts.plant.log.query.planner import (
+from plugin.excel.log.query.planner import (
     PlantLogQueryPlanner,
     QueryPlanner,
     QueryPlan
 )
 
-from scripts.plant.log.query.compiler import (
+from plugin.excel.log.query.compiler import (
     SQLCompiler,
     CompiledSQL,
 )
 
-from scripts.plant.log.query.executor import (
+from plugin.excel.log.query.executor import (
    ExecutionResult,
    SQLExecutor
 )
 
-from scripts.plant.log.query.formatter import (
+from plugin.excel.log.query.formatter import (
    ResultFormatter,
    PlantLogFormatter
 )

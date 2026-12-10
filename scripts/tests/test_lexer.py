@@ -1,5 +1,5 @@
 
-from scripts.lib.excel.key import KeyLexer
+from scripts.lib.excel.keys import KeyLexer
 
 
 def test_lexer() -> None:
