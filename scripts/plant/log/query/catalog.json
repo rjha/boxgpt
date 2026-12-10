@@ -1,0 +1,101 @@
+{
+  "record_type": "LOG",
+  "table": "plant_log",
+  "mill_codes": {
+    "CM": "Cement Mill",
+    "RM": "Raw Mill",
+    "VRM": "Vertical Roller Mill"
+  },
+  "fields": [
+    {
+      "name": "asset_code",
+      "type": "string",
+      "enum": ["CM", "RM", "VRM"],
+      "description": "Mill asset code derived from source file prefix: CM (Cement Mill), RM (Raw Mill), or VRM (Vertical Roller Mill).",
+      "synonyms": ["mill", "mill type", "cement mill", "raw mill", "vertical roller mill", "CM", "RM", "VRM", "plant section"]
+    },
+    {
+      "name": "kv_file_name",
+      "type": "string",
+      "description": "Original source workbook/sheet name such as vrm_stoppages_01_data or cm_stoppage_01_data.",
+      "synonyms": ["source file", "file name", "mill log file", "sheet name"]
+    },
+    {
+      "name": "row_idx",
+      "type": "int",
+      "description": "Row number in the original spreadsheet.",
+      "synonyms": ["row number", "sheet row", "line number"]
+    },
+    {
+      "name": "posting_date",
+      "type": "date",
+      "format": "YYYY-MM-DD",
+      "description": "Date of the stoppage record (date only, without time component).",
+      "synonyms": ["date", "posting date", "day", "on date", "when it happened"]
+    },
+    {
+      "name": "start_time",
+      "type": "timestamp",
+      "format": "YYYY-MM-DD HH:MM:SS",
+      "description": "Full start timestamp of the stoppage.",
+      "synonyms": ["start time", "start timestamp", "tripped at", "stopped at", "outage start", "started on"]
+    },
+    {
+      "name": "end_time",
+      "type": "timestamp",
+      "format": "YYYY-MM-DD HH:MM:SS",
+      "description": "Full end timestamp of the stoppage.",
+      "synonyms": ["end time", "end timestamp", "restarted at", "resumed at", "came back up", "ended on", "finished at"]
+    },
+    {
+      "name": "stopage_hours",
+      "type": "float",
+      "unit": "hours",
+      "description": "Stoppage duration expressed in hours.",
+      "synonyms": ["stoppage hours", "downtime hours", "hours lost", "outage in hours", "how many hours"]
+    },
+    {
+      "name": "duration",
+      "type": "float",
+      "unit": "minutes",
+      "description": "Stoppage duration expressed in minutes.",
+      "synonyms": ["duration", "minutes", "mins", "downtime in minutes", "how long in minutes"]
+    },
+    {
+      "name": "resource",
+      "type": "string",
+      "description": "Equipment or unit identifier such as U1CLML1 or U2RAML1.",
+      "synonyms": ["resource", "equipment", "unit", "machine", "asset", "mill unit", "tag"]
+    },
+    {
+      "name": "dept_code",
+      "type": "string",
+      "description": "Department code such as PROD, MECH, or ELEC.",
+      "synonyms": ["department", "dept", "team", "section"]
+    },
+    {
+      "name": "type_of_stoppage",
+      "type": "string",
+      "description": "Stoppage classification or category code such as F, I, or S.",
+      "synonyms": ["stoppage type", "outage type", "category", "type", "classification"]
+    },
+    {
+      "name": "reason_code",
+      "type": "string",
+      "description": "Standardized fault or reason code such as BC15, TV01, or RK05.",
+      "synonyms": ["reason code", "fault code", "cause code", "error code"]
+    },
+    {
+      "name": "reason_text",
+      "type": "string",
+      "description": "Standardized stoppage reason description such as CHUTE JAMMED, VIBRATION, or KILN STABILISATION.",
+      "synonyms": ["reason", "cause", "fault", "why it stopped", "issue", "problem"]
+    },
+    {
+      "name": "remarks",
+      "type": "string",
+      "description": "Free-text operator remarks, including informal phrasing or spelling typos such as jaamed.",
+      "synonyms": ["remarks", "notes", "comments", "observations", "description", "details"]
+    }
+  ]
+}

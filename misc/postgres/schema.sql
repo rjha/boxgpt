@@ -101,3 +101,39 @@ CREATE INDEX IF NOT EXISTS idx_excel_clean_kv_norm_tokens_gin
 
 CREATE INDEX IF NOT EXISTS idx_excel_clean_kv_period_info_gin
     ON excel_clean_kv USING GIN (period_info);
+
+
+CREATE TABLE IF NOT EXISTS plant_log (
+    id                  BIGSERIAL PRIMARY KEY,
+    -- Lineage & source metadata
+    raw_record_hash     TEXT NOT NULL UNIQUE,
+    kv_file_name        TEXT,
+    asset_code          VARCHAR(16),
+    row_idx             INTEGER,
+    -- Core stoppage & operational fields
+    posting_date        DATE,
+    start_time          TIMESTAMP,
+    end_time            TIMESTAMP,
+    duration            DOUBLE PRECISION,
+    stopage_hours       DOUBLE PRECISION,
+    dept_code           VARCHAR(16),
+    resource            VARCHAR(128),
+    reason_code         VARCHAR(16),
+    reason_text         VARCHAR(128),
+    type_of_stoppage    VARCHAR(16),
+    remarks             VARCHAR(256),
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_plant_log_posting_date
+    ON plant_log (posting_date);
+
+CREATE INDEX IF NOT EXISTS idx_plant_log_resource_start
+    ON plant_log (resource, start_time);
+
+CREATE INDEX IF NOT EXISTS idx_plant_log_dept_reason
+    ON plant_log (dept_code, reason_code);
+
+CREATE INDEX IF NOT EXISTS idx_plant_log_asset_code
+    ON plant_log (asset_code);
