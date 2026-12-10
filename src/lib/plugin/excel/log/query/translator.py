@@ -11,6 +11,7 @@ from softmaxx.trace import Trace
 
 
 _client: DigitalOceanClient | None = None
+logger = logging.getLogger("main." + __name__)
 
 
 class QueryTranslator(Protocol):
@@ -299,7 +300,6 @@ class CatalogTranslator:
         )
 
     def fetch_llm_response(self, user_query: str, verbose: bool = False) -> str:
-        logger = logging.getLogger("main." + __name__)
         trace = Trace(logger, enabled=verbose)
         system_prompt = self.prompt_path.read_text(encoding="utf-8")
         messages = [

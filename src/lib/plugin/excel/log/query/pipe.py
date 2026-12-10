@@ -11,6 +11,7 @@ from plugin.excel.log.query.formatter import PlantLogFormatter, ResultFormatter
 from plugin.excel.log.query.planner import PlantLogQueryPlanner, QueryPlanner
 from plugin.excel.log.query.translator import PlantLogQueryTranslator, QueryTranslator
 
+logger = logging.getLogger("main." + __name__)
 
 @dataclass
 class PipelineOutput:
@@ -67,7 +68,6 @@ class PlantLogQueryPipeline:
 
     
     def run(self, user_query: str, verbose: bool = False) -> dict[str, Any]:
-        logger = logging.getLogger("main." + __name__)
         self.log_stage("User Query", user_query, verbose=verbose)
         translated = self._translator.translate(user_query=user_query, verbose=verbose)
         self.log_stage("Translation", translated, verbose=verbose)
@@ -152,7 +152,6 @@ class PlantLogQueryPipeline:
         return json.dumps(output, indent=indent, ensure_ascii=False, default=str)
 
     def log_stage(self, title: str, content: Any, verbose: bool = False) -> None:
-        logger = logging.getLogger("main." + __name__)
         if not verbose:
             return
         logger.info(
