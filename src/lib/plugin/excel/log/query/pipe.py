@@ -65,16 +65,12 @@ class PlantLogQueryPipeline:
         self._executor: SQLExecutor = SQLExecutor(db_uri=db_uri)
         self._formatter: ResultFormatter = PlantLogFormatter()
 
+    
     def run(self, user_query: str, verbose: bool = False) -> dict[str, Any]:
         logger = logging.getLogger("main." + __name__)
-        debug: dict[str, Any] | None = {} if verbose else None
-
+        self.log_stage("User Query", user_query, verbose=verbose)
         translated = self._translator.translate(user_query=user_query, verbose=verbose)
-        if debug is not None:
-            debug["translation"] = (
-                translated.to_dict() if hasattr(translated, "to_dict") else asdict(translated)
-            )
-            logger.info("[VERBOSE] query=%s\nTranslation=%s", user_query, translated.to_json())
+        self.log_stage("Translation", translated, verbose=verbose)
 
         if translated.status != "accepted":
             reason = translated.reason or f"Query rejected with status: {translated.status}"
@@ -90,37 +86,47 @@ class PlantLogQueryPipeline:
                 row_count=0,
                 data=[],
                 reason=reason,
-                debug=debug,
             ).to_dict()
 
         try:
             plan = self._planner.build(translated)
-            if debug is not None:
-                debug["query_plan"] = plan.to_dict() if hasattr(plan, "to_dict") else asdict(plan)
-                logger.info("[VERBOSE] QueryPlan=%s", plan.to_json())
+            self.log_stage("Query Plan", plan, verbose=verbose)
 
             compiled = self._compiler.compile(plan)
-            if debug is not None:
-                debug["compiled_sql"] = {
-                    "sql": compiled.sql,
-                    "params": compiled.params,
-                    "executable_sql": compiled.to_executable_sql(),
-                }
-                logger.info("[VERBOSE] query=[ %s ]\nSQL=%s", user_query, compiled.to_executable_sql())
+            self.log_stage(
+                "Compiled SQL",
+                f"sql: {compiled.sql}\n"
+                f"params: {compiled.params}\n"
+                f"executable_sql:\n{compiled.to_executable_sql()}",
+                verbose=verbose,
+            )
 
             exec_result = self._executor.execute(
                 sql=compiled.sql,
                 params=compiled.params,
                 query_type=compiled.query_type,
             )
-            if debug is not None:
-                debug["raw_row_count"] = exec_result.row_count
-                logger.info("[VERBOSE] raw_row_count=%d", exec_result.row_count)
+            self.log_stage(
+                "Execution Result",
+                {
+                    "query_type": exec_result.query_type,
+                    "row_count": exec_result.row_count,
+                },
+                verbose=verbose,
+            )
 
             formatted_rows = [
                 self._formatter.format(row, include_nulls=self.include_nulls)
                 for row in exec_result.rows
             ]
+            self.log_stage(
+                "Formatted Output",
+                {
+                    "row_count": len(formatted_rows),
+                    "sample": formatted_rows[:5],
+                },
+                verbose=verbose,
+            )
 
             return PipelineOutput(
                 status="ok",
@@ -128,13 +134,10 @@ class PlantLogQueryPipeline:
                 query_type=compiled.query_type,
                 row_count=len(formatted_rows),
                 data=formatted_rows,
-                debug=debug,
             ).to_dict()
 
         except Exception as exc:
             logger.exception("Pipeline failed for query=%r", user_query)
-            if debug is not None:
-                debug["error_type"] = type(exc).__name__
             return PipelineOutput(
                 status="error",
                 query=user_query,
@@ -142,9 +145,18 @@ class PlantLogQueryPipeline:
                 row_count=0,
                 data=[],
                 reason=str(exc),
-                debug=debug,
             ).to_dict()
 
     def run_json(self, user_query: str, verbose: bool = False, indent: int = 2) -> str:
         output = self.run(user_query=user_query, verbose=verbose)
         return json.dumps(output, indent=indent, ensure_ascii=False, default=str)
+
+    def log_stage(self, title: str, content: Any, verbose: bool = False) -> None:
+        logger = logging.getLogger("main." + __name__)
+        if not verbose:
+            return
+        logger.info(
+            "\n---- %s ----\n%s\n----------------------------",
+            title,
+            content,
+        )
