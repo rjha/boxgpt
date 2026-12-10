@@ -1,0 +1,9 @@
+
+# Fast api launch on terminal 
+set environment variables 
+
+$source ~/sw/.softmaxx/model.env 
+$export PYTHONPATH=/Users/rjha/code/github/boa/src/lib
+$ python3 -m uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
+[ You can also TRY $fastapi dev --reload web/api/main.py]
+
