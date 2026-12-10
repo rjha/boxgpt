@@ -5,11 +5,11 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 from softmaxx.boxgpt.client.llm import DigitalOceanClient
-from scripts.plant.log.query.compiler import SQLCompiler
-from scripts.plant.log.query.executor import SQLExecutor
-from scripts.plant.log.query.formatter import PlantLogFormatter, ResultFormatter
-from scripts.plant.log.query.planner import PlantLogQueryPlanner, QueryPlanner
-from scripts.plant.log.query.translator import PlantLogQueryTranslator, QueryTranslator
+from plugin.excel.log.query.compiler import SQLCompiler
+from plugin.excel.log.query.executor import SQLExecutor
+from plugin.excel.log.query.formatter import PlantLogFormatter, ResultFormatter
+from plugin.excel.log.query.planner import PlantLogQueryPlanner, QueryPlanner
+from plugin.excel.log.query.translator import PlantLogQueryTranslator, QueryTranslator
 
 
 @dataclass

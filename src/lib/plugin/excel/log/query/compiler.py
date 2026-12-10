@@ -1,10 +1,9 @@
 from __future__ import annotations
-
 import re
 from dataclasses import dataclass
 from typing import Any
+from plugin.excel.log.query.planner import PlannedAggregation, PlannedFilter, QueryPlan
 
-from .planner import PlannedAggregation, PlannedFilter, QueryPlan
 
 _IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
