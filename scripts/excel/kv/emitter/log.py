@@ -257,7 +257,7 @@ def run_process(
 def main():
     source_dir = XOUT_DIR / "excel" / "sheet" / "log"
     target_dir = XOUT_DIR / "excel" / "kv" / "log"
-    policy_file = Path("./scripts/excel/policy/flat_log.json")
+    policy_file = Path("./scripts/excel/kv/emitter/policy/flat_log.json")
 
     run_process(
         source_dir=source_dir, 
